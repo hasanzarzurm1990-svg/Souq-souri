@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>السوق السوري العام</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body{font-family:system-ui} .hidden{display:none!important}</style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+<header class="bg-emerald-700 text-white p-4 sticky top-0 z-10">
+<div class="max-w-3xl mx-auto flex justify-between items-center">
+<h1 class="font-bold text-xl">🛒 السوق السوري العام</h1>
+<div id="userBox" class="text-sm"></div>
+</div>
+</header>
+<main class="max-w-3xl mx-auto p-3 space-y-3">
+<div id="loginBox" class="bg-white p-4 rounded-xl shadow">
+<h2 class="font-bold mb-2">تسجيل الدخول</h2>
+<input id="email" class="w-full border p-2 rounded mb-2" placeholder="اكتب إيميلك - مثال hasanzarzurm1990@gmail.com">
+<input id="name" class="w-full border p-2 rounded mb-2" placeholder="اكتب اسمك">
+<button onclick="login()" class="w-full bg-emerald-600 text-white p-2 rounded font-bold">دخول</button>
+<p class="text-xs text-gray-500 mt-2">المالك الوحيد: hasanzarzurm1990@gmail.com - هو الوحيد الذي يطور ويضيف / يشيل المشرفين</p>
+</div>
+<div id="ownerPanel" class="hidden bg-yellow-50 border border-yellow-300 p-4 rounded-xl">
+<h2 class="font-bold">👑 لوحة المالك - أنت فقط تراها</h2>
+<p class="text-sm">أضف مشرف بإيميله:</p>
+<div class="flex gap-2 mt-2"><input id="adminEmail" class="flex-1 border p-2 rounded" placeholder="إيميل المشرف"><button onclick="addAdmin()" class="bg-yellow-500 px-3 rounded font-bold">إضافة مشرف</button></div>
+<div id="adminList" class="mt-2 text-sm"></div>
+</div>
+<div id="postBox" class="hidden bg-white p-4 rounded-xl shadow space-y-2">
+<h2 class="font-bold">أضف منشور جديد</h2>
+<input id="title" class="w-full border p-2 rounded" placeholder="عنوان المنشور - شو عم تبيع؟">
+<input id="price" class="w-full border p-2 rounded" placeholder="السعر - مثال 500000 ل.س">
+<input id="phone" class="w-full border p-2 rounded" placeholder="رقم الواتساب">
+<select id="cat" class="w-full border p-2 rounded"><option>سيارات</option><option>عقارات</option><option>جوالات</option><option>أثاث</option><option>ملابس</option><option>أخرى</option></select>
+<textarea id="desc" class="w-full border p-2 rounded" placeholder="وصف المنشور..."></textarea>
+<button onclick="addPost()" class="w-full bg-emerald-600 text-white p-2 rounded font-bold">نشر</button>
+</div>
+<div class="flex gap-2"><input id="search" oninput="render()" class="flex-1 border p-2 rounded bg-white" placeholder="🔍 ابحث..."><select id="filter" onchange="render()" class="border p-2 rounded bg-white"><option value="">كل الأقسام</option><option>سيارات</option><option>عقارات</option><option>جوالات</option><option>أثاث</option><option>ملابس</option><option>أخرى</option></select></div>
+<div id="posts" class="space-y-3"></div>
+</main>
+<script>
+const OWNER="hasanzarzurm1990@gmail.com";
+let user=JSON.parse(localStorage.getItem("souq_user")||"null");
+let posts=JSON.parse(localStorage.getItem("souq_posts")||"[]");
+let admins=JSON.parse(localStorage.getItem("souq_admins")||"[]");
+function save(){localStorage.setItem("souq_posts",JSON.stringify(posts));localStorage.setItem("souq_admins",JSON.stringify(admins));}
+function isOwner(){return user && user.email.toLowerCase()===OWNER}
+function isAdmin(){return isOwner()||(user&&admins.includes(user.email.toLowerCase()))}
+function canDelete(p){return user&&(p.email===user.email||isOwner()||admins.includes(user.email.toLowerCase()))}
+function login(){let e=document.getElementById("email").value.trim().toLowerCase();let n=document.getElementById("name").value.trim();if(!e||!n)return alert("اكتب إيميلك واسمك");user={email:e,name:n};localStorage.setItem("souq_user",JSON.stringify(user));location.reload()}
+function logout(){localStorage.removeItem("souq_user");location.reload()}
+function addAdmin(){if(!isOwner())return alert("أنت لست المالك");let e=document.getElementById("adminEmail").value.trim().toLowerCase();if(!e)return;if(!admins.includes(e))admins.push(e);save();renderAdmins();alert("تمت إضافة المشرف")}
+function removeAdmin(e){if(!isOwner())return;admins=admins.filter(x=>x!==e);save();renderAdmins()}
+function renderAdmins(){document.getElementById("adminList").innerHTML=admins.length?admins.map(a=>`<div class="flex justify-between bg-white p-2 rounded mb-1"><span>${a}</span><button onclick="removeAdmin('${a}')" class="text-red-600 font-bold">حذف مشرف ❌</button></div>`).join(""):"لا يوجد مشرفين بعد"}
+function addPost(){let t=title.value.trim(),p=price.value.trim(),ph=phone.value.trim(),d=desc.value.trim();if(!t||!p)return alert("اكتب العنوان والسعر");posts.unshift({id:Date.now(),title:t,price:p,phone:ph,cat:cat.value,desc:d,name:user.name,email:user.email,date:new Date().toLocaleString("ar")});save();title.value="";price.value="";phone.value="";desc.value="";render()}
+function deletePost(id){if(!confirm("متأكد بدك تحذف هالمنشور؟"))return;posts=posts.filter(x=>x.id!==id);save();render()}
+function render(){let q=(search.value||"").toLowerCase(),f=filter.value;let list=posts.filter(p=>(!f||p.cat===f)&&(p.title.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q)));document.getElementById("posts").innerHTML=list.length?list.map(p=>`<div class="bg-white p-4 rounded-xl shadow"><div class="flex justify-between"><b>${p.title}</b><span class="bg-emerald-100 text-emerald-800 px-2 rounded text-xs">${p.cat}</span></div><p class="text-sm text-gray-600 mt-1">${p.desc||""}</p><p class="font-bold text-emerald-700 mt-2">${p.price}</p><p class="text-xs text-gray-500">بواسطة: ${p.name} - ${p.date}</p>${p.phone?`<a href="https://wa.me/${p.phone.replace(/[^0-9]/g,'')}" target="_blank" class="inline-block mt-2 bg-green-500 text-white px-3 py-1 rounded text-sm">واتساب 📱</a>`:""}${canDelete(p)?`<button onclick="deletePost(${p.id})" class="block mt-2 text-red-600 text-sm font-bold">🗑️ حذف المنشور</button>`:""}</div>`).join(""):"<div class='bg-white p-4 rounded text-center text-gray-500'>لا يوجد منشورات بعد - كن أول من ينشر</div>"}
+if(user){document.getElementById("loginBox").classList.add("hidden");document.getElementById("postBox").classList.remove("hidden");let badge=isOwner()?"👑 مالك":(admins.includes(user.email)?"🛡️ مشرف":"👤 عضو");document.getElementById("userBox").innerHTML=`${badge} ${user.name} <button onclick="logout()" class="underline text-xs">خروج</button>`;if(isOwner()){document.getElementById("ownerPanel").classList.remove("hidden");renderAdmins()}}
+render();
+</script>
+</body>
+</html>
